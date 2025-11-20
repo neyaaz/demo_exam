@@ -1,0 +1,81 @@
+CREATE TABLE Roles (
+    Id SERIAL PRIMARY KEY,
+    Name VARCHAR(50) NOT NULL UNIQUE
+);
+
+CREATE TABLE Users (
+    Id SERIAL PRIMARY KEY,
+    RoleId INT NOT NULL,
+    FIO VARCHAR(100) NOT NULL,
+    Login VARCHAR(50) NOT NULL UNIQUE,
+    Password VARCHAR(100) NOT NULL,
+    CONSTRAINT FK_Users_Roles FOREIGN KEY (RoleId) REFERENCES Roles(Id) ON DELETE RESTRICT
+);
+
+CREATE TABLE Categories (
+    Id SERIAL PRIMARY KEY,
+    Name VARCHAR(100) NOT NULL UNIQUE
+);
+
+CREATE TABLE Manufacturers (
+    Id SERIAL PRIMARY KEY,
+    Name VARCHAR(100) NOT NULL UNIQUE
+);
+
+CREATE TABLE Suppliers (
+    Id SERIAL PRIMARY KEY,
+    Name VARCHAR(100) NOT NULL UNIQUE
+);
+
+CREATE TABLE Units (
+    Id SERIAL PRIMARY KEY,
+    Name VARCHAR(50) NOT NULL UNIQUE
+);
+
+CREATE TABLE Products (
+    ArticleNumber VARCHAR(50) PRIMARY KEY,
+    Name VARCHAR(150) NOT NULL,
+    UnitId INT NOT NULL,
+    Price DECIMAL(10,2) NOT NULL CHECK(Price >= 0),
+    MaxDiscount DECIMAL(5,2) NOT NULL DEFAULT 0 CHECK(MaxDiscount >= 0 AND MaxDiscount <= 100),
+    ManufacturerId INT NOT NULL,
+    SupplierId INT NOT NULL,
+    CategoryId INT NOT NULL,
+    CurrentDiscount DECIMAL(5,2) NOT NULL DEFAULT 0 CHECK(CurrentDiscount >= 0 AND CurrentDiscount <= 100),
+    QuantityInStock INT NOT NULL DEFAULT 0 CHECK(QuantityInStock >= 0),
+    Description TEXT NULL,
+    Photo VARCHAR(255) NULL,
+    CONSTRAINT FK_Products_Units FOREIGN KEY (UnitId) REFERENCES Units(Id) ON DELETE RESTRICT,
+    CONSTRAINT FK_Products_Manufacturers FOREIGN KEY (ManufacturerId) REFERENCES Manufacturers(Id) ON DELETE RESTRICT,
+    CONSTRAINT FK_Products_Suppliers FOREIGN KEY (SupplierId) REFERENCES Suppliers(Id) ON DELETE RESTRICT,
+    CONSTRAINT FK_Products_Categories FOREIGN KEY (CategoryId) REFERENCES Categories(Id) ON DELETE RESTRICT
+);
+
+CREATE TABLE PickupPoints (
+    Id SERIAL PRIMARY KEY,
+    PostalCode VARCHAR(10) NOT NULL,
+    City VARCHAR(100) NOT NULL,
+    Street VARCHAR(200) NOT NULL,
+    HouseNumber VARCHAR(20) NOT NULL
+);
+
+CREATE TABLE Orders (
+    OrderNumber SERIAL PRIMARY KEY,
+    OrderArticle VARCHAR(50) NOT NULL UNIQUE,
+    OrderDate TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    DeliveryDate TIMESTAMP NOT NULL,
+    PickupPointId INT NOT NULL,
+    ClientFIO VARCHAR(100) NOT NULL,
+    ReceiptCode VARCHAR(10) NOT NULL,
+    Status VARCHAR(50) NOT NULL DEFAULT 'Новый',
+    CONSTRAINT FK_Orders_PickupPoints FOREIGN KEY (PickupPointId) REFERENCES PickupPoints(Id) ON DELETE RESTRICT
+);
+
+CREATE TABLE OrderItems (
+    Id SERIAL PRIMARY KEY,
+    OrderNumber INT NOT NULL,
+    ProductArticle VARCHAR(50) NOT NULL,
+    Quantity INT NOT NULL CHECK(Quantity > 0),
+    CONSTRAINT FK_OrderItems_Orders FOREIGN KEY (OrderNumber) REFERENCES Orders(OrderNumber) ON DELETE CASCADE,
+    CONSTRAINT FK_OrderItems_Products FOREIGN KEY (ProductArticle) REFERENCES Products(ArticleNumber) ON DELETE RESTRICT
+);
